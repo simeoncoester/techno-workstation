@@ -22,7 +22,7 @@ const DEV_INFO = {
   d707:  {name:'RC-07', short:'707',    color:'#e9e3c9'},
   ks:    {name:'SK-01', short:'KICK·SUB',color:'#ff3b3b'},
   acid:  {name:'AB-03', short:'ACID',   color:'#c6ff3d'},
-  ms:    {name:'FZ-20', short:'FIES',   color:'#9d7bff'},
+  ms:    {name:'FZ-20', short:'FZ-20',  color:'#9d7bff'},
   lead:  {name:'LX-1',  short:'LEAD',   color:'#36d6ff'},
   chords:{name:'CH-5',  short:'CHORDS', color:'#ff5fd2'},
 };
@@ -222,22 +222,27 @@ const RAND = {
 };
 
 /* ---------- Default-Zustand & Demo ---------- */
+// Mastering-Grundeinstellung: gemäßigt – brutaler kann man selbst drehen
+const MASTER_DEF = {vol:.8, punch:.3, air:.25, glue:.25, tape:.12, loud:.12, pump:.3, flt:0};
+// Pegel-Trim je Gerät (lineare Verstärkung am Kanaleingang) – sorgt für gesunden Headroom
+const DEV_TRIM = {d808:1, d707:.55, ks:.36, acid:.8, ms:1.5, lead:.65, chords:.4};
+
 function defaultState(){
   const s = {
-    v:1, bpm:128, key:9, mood:4, swing:0.1, songMode:false, songStart:0, zoom:'auto',
+    v:2, bpm:128, key:9, mood:4, swing:0.1, songMode:false, songStart:0, zoom:'auto',
     dev:{
       d808: devBase(A(4,()=>newDrumPart(KIT808)), Object.fromEntries(KIT808.map(([k])=>[k,{lvl:.8,tune:.5,dec:.5,tone:.5}])), {sel:'CH'}),
       d707: devBase(A(4,()=>newDrumPart(KIT707)), Object.fromEntries(KIT707.map(([k])=>[k,{lvl:.75,tune:.5,dec:.5,tone:.5}])), {sel:'RD', grit:.3}),
       ks:   devBase(A(4,newKsPart), {ktune:.45,punch:.5,kdec:.45,click:.35,kdrv:.35,klvl:.85,rumble:.4,rtone:.35,soct:1,sdec:.3,glide:.15,slvl:.75,sharm:.3,follow:true}),
       acid: devBase(A(4,newMelPart), {wave:0,tune:0,cut:.28,res:.72,env:.55,dec:.35,acc:.6,drv:.35,follow:false}),
-      ms:   devBase(A(4,newMelPart), Object.assign({preset:'Fieser Reese'}, MS_PRESETS['Fieser Reese'], {oct:1, follow:true}), {play:-1}),
+      ms:   devBase(A(4,newMelPart), Object.assign({preset:'Fieser Reese'}, MS_PRESETS['Fieser Reese'], {oct:1, follow:true})),
       lead: devBase(A(4,newMelPart), Object.assign({preset:'Pluck'}, LEAD_PRESETS['Pluck'], {oct:3, follow:false})),
       chords: devBase(A(4,newChPart), Object.assign({preset:'Dub Stab'}, CH_PRESETS['Dub Stab'], {spread:.6, oct:0, bass:false}), {gen:{type:'7',len:4,bpc:1}, cands:[]}),
     },
     mix:{
       ch: Object.fromEntries(DEV_IDS.map(id=>[id,{vol:.75,drv:0,comp:.25,lo:0,hi:0,crush:0,flt:0,rm:0,hall:0,dly:0,pan:0,mute:false,solo:false}])),
       ret:{rm:.6, hall:.6, dly:.55},
-      master:{vol:.8, punch:.5, air:.4, glue:.45, tape:.3, loud:.4, pump:.45, flt:0},
+      master:{...MASTER_DEF},
     },
     bus:{rmSize:.35, rmTone:.6, hallSize:.65, hallPre:.3, hallTone:.45, dlyTime:'3/16', dlyFb:.42, dlyTone:.45},
     arr:{sec:[], song:[]},
@@ -311,6 +316,16 @@ function demo(s){
   s.arr.song = [0,1,2,3,4,2,6,3,5];
 }
 
+// Alte Sessions (v1) auf neuen Stand bringen: gemäßigtes Master, FZ-20 hörbar
+function migrate(s){
+  if(!s || typeof s !== 'object') return s;
+  if((s.v||1) < 2){
+    if(s.mix) s.mix.master = Object.assign({...MASTER_DEF}, {vol: s.mix.master?.vol ?? MASTER_DEF.vol, flt:0});
+    if(s.dev?.ms && s.dev.ms.play === -1) s.dev.ms.play = 0;
+    s.v = 2;
+  }
+  return s;
+}
 function deepMerge(def, src){
   if(Array.isArray(def)) return Array.isArray(src) ? src : def;
   if(def && typeof def === 'object'){

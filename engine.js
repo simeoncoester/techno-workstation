@@ -55,7 +55,7 @@ function buildMaster(){
   M.glue = ctx.createDynamicsCompressor(); M.glue.knee.value = 6; M.glue.attack.value = 0.012; M.glue.release.value = 0.22;
   M.tape = shaper(null); M.tapeOut = gn(1);
   M.limIn = gn(1);
-  M.lim = ctx.createDynamicsCompressor(); M.lim.threshold.value = -3; M.lim.knee.value = 0; M.lim.ratio.value = 20; M.lim.attack.value = 0.001; M.lim.release.value = 0.07;
+  M.lim = ctx.createDynamicsCompressor(); M.lim.threshold.value = -1.5; M.lim.knee.value = 0; M.lim.ratio.value = 20; M.lim.attack.value = 0.001; M.lim.release.value = 0.07;
   M.out = gn(0.8); M.clip = shaper(clipCurve()); M.clip.oversample = 'none';
   M.an = ctx.createAnalyser(); M.an.fftSize = 512;
   M.in.connect(M.djLP).connect(M.djHP).connect(M.fxHP).connect(M.killHP).connect(M.punch).connect(M.mud).connect(M.air)
@@ -92,7 +92,7 @@ function regenIR(w, now){
 class Channel {
   constructor(id){
     this.id = id;
-    this.input = gn(1);
+    this.input = gn(DEV_TRIM[id] ?? 1);
     this.crDry = gn(1); this.crWet = gn(0); this.crush = shaper(crushCurve(3)); this.crush.oversample = 'none';
     this.pre = gn(1);
     this.input.connect(this.crDry).connect(this.pre);
@@ -183,7 +183,7 @@ function initAudio(){
 /* ---------- Parameter anwenden ---------- */
 function applyCh(id){
   if(!ctx) return; const c = E.ch[id], m = S.mix.ch[id];
-  setP(c.fader.gain, m.vol*m.vol*1.6);
+  setP(c.fader.gain, m.vol*m.vol*1.25);
   if(m.drv < 0.01){ c.drive.curve = null; c.drive.oversample = 'none'; setP(c.driveOut.gain, 1); }
   else { const k = 1 + m.drv*8; c.drive.curve = tanhCurve(k); c.drive.oversample = '2x'; setP(c.driveOut.gain, driveComp(k)); }
   setP(c.lo.gain, m.lo*12); setP(c.hi.gain, m.hi*12);
@@ -201,7 +201,7 @@ function applyMaster(){
   setP(M.punch.gain, m.punch*7); setP(M.air.gain, m.air*6 - mood.dark*2);
   setP(M.glue.threshold, -m.glue*24); setP(M.glue.ratio, 1.2 + m.glue*3);
   const tk = 0.6 + (m.tape + mood.tape)*4; M.tape.curve = tanhCurve(tk); setP(M.tapeOut.gain, driveComp(tk));
-  setP(M.limIn.gain, 1 + m.loud*2.2); setP(M.out.gain, m.vol);
+  setP(M.limIn.gain, 0.8 + m.loud*2.4); setP(M.out.gain, m.vol);
 }
 function dlySec(){ return 60/S.bpm * ({'1/16':.25,'1/8':.5,'3/16':.75,'1/4':1,'3/8':1.5}[S.bus.dlyTime] || .75); }
 function applyBus(){

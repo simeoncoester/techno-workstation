@@ -24,7 +24,7 @@ const FXLAB = Object.fromEntries(FX_LIST.map(f => [f[0], f[1]]));
 
 let saveT = null;
 function save(){ clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(LSKEY, JSON.stringify(S)); } catch(e){} }, 400); }
-function loadState(){ try { const s = JSON.parse(localStorage.getItem(LSKEY)); if(s && s.v===1) return deepMerge(defaultState(), s); } catch(e){} return null; }
+function loadState(){ try { const s = JSON.parse(localStorage.getItem(LSKEY)); if(s && (s.v===1 || s.v===2)) return deepMerge(defaultState(), migrate(s)); } catch(e){} return null; }
 function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 1600); }
 const curPart = id => { const D = S.dev[id]; return D.parts[D.edit]; };
 const pIdx = (id,k) => S.dev[id].page*16 + k;
@@ -448,9 +448,9 @@ function masterStrip(){
   const K = (lab,key,o={}) => knob(lab, () => m[key], v => { m[key] = v; applyMaster(); }, Object.assign({size:24}, o));
   const gr = h('div',{class:'gr'}, h('i')); UI.gr = gr.firstChild;
   return h('div',{class:'strip master'}, h('div',{class:'cname'}, 'MASTER'),
-    h('div',{class:'k2'}, K('PUNCH','punch',{def:.5}), K('AIR','air',{def:.4})),
-    h('div',{class:'k2'}, K('GLUE','glue',{def:.45}), K('TAPE','tape',{def:.3})),
-    h('div',{class:'k2'}, K('LOUD','loud',{def:.4}), K('PUMP','pump',{def:.45})),
+    h('div',{class:'k2'}, K('PUNCH','punch',{def:MASTER_DEF.punch}), K('AIR','air',{def:MASTER_DEF.air})),
+    h('div',{class:'k2'}, K('GLUE','glue',{def:MASTER_DEF.glue}), K('TAPE','tape',{def:MASTER_DEF.tape})),
+    h('div',{class:'k2'}, K('LOUD','loud',{def:MASTER_DEF.loud}), K('PUMP','pump',{def:MASTER_DEF.pump})),
     h('div',{class:'k1'}, K('DJ FILTER','flt',{min:-1,max:1,def:0,size:44,cls:'bip fltk'})),
     h('div',{class:'grw'}, h('span',{},'LIMIT'), gr),
     h('div',{class:'fz'}, fader(() => m.vol, v => { m.vol = v; applyMaster(); }, {h:150, def:.8}), meterEl('master')),
@@ -628,7 +628,7 @@ function buildHeader(){
   UI.modeBtns = [h('button',{onclick:() => setMode(false)}, 'PATTERN'), h('button',{onclick:() => setMode(true)}, 'SONG')];
   UI.modeBtns.forEach((b,j) => b.classList.toggle('on', (j===1)===S.songMode));
   const fileIn = h('input',{type:'file', accept:'.json,application/json', style:'display:none'});
-  fileIn.onchange = async () => { const f = fileIn.files[0]; if(!f) return; try { const o = JSON.parse(await f.text()); if(E.playing) togglePlay(); S = deepMerge(defaultState(), o); applyAll(); regenIR('rm',true); regenIR('hall',true); buildAll(); save(); toast('Session geladen'); } catch(e){ toast('Datei ungültig'); } fileIn.value = ''; };
+  fileIn.onchange = async () => { const f = fileIn.files[0]; if(!f) return; try { const o = JSON.parse(await f.text()); if(E.playing) togglePlay(); S = deepMerge(defaultState(), migrate(o)); applyAll(); regenIR('rm',true); regenIR('hall',true); buildAll(); save(); toast('Session geladen'); } catch(e){ toast('Datei ungültig'); } fileIn.value = ''; };
   const bufSel = sel([['low','Niedrig'],['mid','Mittel'],['high','Hoch'],['max','Maximal']], E.bufKey || 'high', v => {
     try { localStorage.setItem('tws-buffer', v); localStorage.setItem(LSKEY, JSON.stringify(S)); } catch(e){}
     if(E.playing) togglePlay(); toast('Audio-Puffer: ' + v + ' – lade neu …'); setTimeout(() => location.reload(), 500); }, 'zoomsel');
