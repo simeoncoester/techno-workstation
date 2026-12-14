@@ -14,6 +14,7 @@ Alle Geräte stehen auf einem Holztisch, laufen an **einer gemeinsamen Clock** u
 | **RC-08** Rhythm Composer | 808 | Instrument wählen → Steps tippen, Level/Tune/Decay/Tone pro Instrument, Accent-Spur |
 | **RC-07** Digital Rhythm | 707 | LCD-Raster direkt bemalen, Level-Slider pro Instrument, „Grit“ für Sample-Charakter |
 | **AB-03** Acid Bassline | 303 | Note, Oktave, Accent, Slide pro Step; Cutoff, Reso, Env Mod, Decay, Drive |
+| **FZ-20** Fieser Bass | MS-20 | 5 Presets (Reese, Kreischer, Wobble, Knurrer, Hölle) und große, klar beschriftete Knöpfe: Fies, Hell, Kreischen, Dünn, Wah, Länge, Wobble (taktsynchron), Breite, Sub |
 | **SK-01** Kick · Rumble · Sub | – | Techno-Kick mit Rumble-Hall und Sub-Bass, Sidechain eingebaut |
 | **LX-1** Lead | – | Step-Lead-Synth mit Presets und Tie (Legato-Glide) |
 | **CH-5** Chord Machine | – | Würfelt Akkordfolgen passend zu Tonart & Mood (Dreiklänge, sus, 7er, 9er, 11er, add9, gemischt) |

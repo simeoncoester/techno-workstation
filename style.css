@@ -63,7 +63,7 @@ select,input{ font:inherit; }
     repeating-linear-gradient(90.6deg, rgba(255,210,160,.05) 0 3px, transparent 3px 63px),
     linear-gradient(180deg,#5d3a20 0%,#4a2d17 40%,#3a2211 100%);
 }
-#table{ display:grid; grid-template-columns:660px 690px 660px; grid-template-areas:"l m r" "b b b"; gap:26px; padding:28px; width:max-content; margin:0 auto; align-items:start; }
+#table{ display:grid; grid-template-columns:660px 760px 660px; grid-template-areas:"l m r" "b b b"; gap:26px; padding:28px; width:max-content; margin:0 auto; align-items:start; }
 #col-left{ grid-area:l; } #col-mid{ grid-area:m; } #col-right{ grid-area:r; } #row-bottom{ grid-area:b; }
 .col{ display:flex; flex-direction:column; gap:26px; }
 
@@ -245,7 +245,7 @@ select,input{ font:inherit; }
 .mixer{ background:linear-gradient(#34363b,#1c1d20); color:#ddd; --kb:#0e0e0e; --kh:#5a5a5a; }
 .mixer .logo b{ color:rgb(var(--mood)); }
 .strips{ display:flex; gap:3px; }
-.strip{ width:66px; display:flex; flex-direction:column; align-items:center; gap:7px; padding:5px 2px 6px; border-radius:5px; background:rgba(0,0,0,.25); box-shadow:inset 0 0 0 1px rgba(255,255,255,.04); }
+.strip{ width:64px; display:flex; flex-direction:column; align-items:center; gap:7px; padding:5px 2px 6px; border-radius:5px; background:rgba(0,0,0,.25); box-shadow:inset 0 0 0 1px rgba(255,255,255,.04); }
 .cname{ width:100%; text-align:center; font-size:9px; font-weight:900; letter-spacing:.5px; padding:3px 0; border-radius:3px; background:var(--cc,#888); color:#111; white-space:nowrap; overflow:hidden; }
 .k2{ display:flex; justify-content:space-around; width:100%; } .k1{ display:flex; justify-content:center; width:100%; }
 .strip .knob{ min-width:28px; } .strip .knob label{ font-size:7px; }
@@ -300,7 +300,7 @@ select,input{ font:inherit; }
 .arranger .hint{ max-width:70%; }
 .arrbody{ display:flex; gap:16px; align-items:flex-start; }
 .arrleft{ flex:1.35; } .arrright{ flex:1; min-width:0; }
-.srow{ display:grid; grid-template-columns:30px 110px 54px repeat(6,1fr) 28px; gap:6px; align-items:center; padding:3px 4px; border-radius:4px; }
+.srow{ display:grid; grid-template-columns:30px 110px 54px repeat(7,1fr) 28px; gap:6px; align-items:center; padding:3px 4px; border-radius:4px; }
 .srow:nth-child(even){ background:rgba(255,255,255,.03); }
 .srow.head{ font-size:9px; font-weight:900; letter-spacing:1px; opacity:.85; }
 .srow.cur{ background:rgba(93,255,176,.16); box-shadow:inset 3px 0 0 #5dffb0; }
@@ -337,3 +337,25 @@ select,input{ font:inherit; }
 body[data-mood="hell"] #tablewrap::after{ content:''; position:fixed; inset:0; pointer-events:none; z-index:40;
   background:radial-gradient(ellipse at 50% 0%, rgba(255,60,10,.14), transparent 65%); animation:hellglow 3s ease-in-out infinite alternate; will-change:opacity; }
 @keyframes hellglow{ from{ opacity:.25; } to{ opacity:1; } }
+
+/* ================= FZ-20 Fieser Bass ================= */
+.msdev{ background:linear-gradient(#202022,#0b0b0c); color:#eee; --kb:#0c0c0c; --kh:#4a4a4a; --ki:#fff; border-top:3px solid #9d7bff; }
+.msdev .logo b{ color:#fff; letter-spacing:2px; } .msdev .logo b::after{ content:' ◢◤'; color:#9d7bff; font-style:normal; font-size:12px; }
+.msbody{ display:flex; gap:12px; margin:4px 0 6px; }
+.msmain{ flex:1; border:1.5px solid rgba(255,255,255,.55); border-radius:6px; padding:8px 10px; }
+.mspres{ display:flex; gap:5px; margin-bottom:10px; flex-wrap:wrap; }
+.mspre{ flex:1; height:30px; border-radius:15px; border:1.5px solid #9d7bff; background:transparent; color:#d9ccff; font-weight:800; font-size:11px; }
+.mspre:hover{ background:rgba(157,123,255,.15); }
+.mspre.on{ background:#9d7bff; color:#111; box-shadow:0 0 12px rgba(157,123,255,.7); }
+.msknobs{ display:flex; justify-content:space-between; align-items:flex-end; margin:6px 0 4px; }
+.bk2{ display:flex; flex-direction:column; align-items:center; width:92px; }
+.bk2 .knob label{ font-size:10px; font-weight:900; letter-spacing:1px; margin-top:5px; }
+.bk2 small{ font-size:9px; opacity:.55; margin-top:1px; }
+.bk2.hot{ --kb:#5a2a00; --kh:#ff8a1a; --kt:rgba(255,138,26,.35); }
+.bk2.hot .knob label{ color:#ffb36b; }
+.msrate{ display:flex; flex-direction:column; align-items:center; gap:4px; height:62px; justify-content:center; }
+.msrate label{ font-size:9px; font-weight:900; letter-spacing:1px; }
+.msrate select{ height:28px; width:70px; background:#111; color:#fff; border:1.5px solid #fff; border-radius:4px; font-weight:800; text-align:center; }
+.msside{ width:130px; display:flex; flex-direction:column; align-items:center; gap:10px; border:1.5px solid rgba(255,255,255,.55); border-radius:6px; padding:6px; }
+.patch{ line-height:0; }
+.msdev .nc{ --nc:#b9a2ff; } .msdev .tg.acc{ --on:#ff8a1a; } .msdev .tg.tie{ --on:#ffd23a; }

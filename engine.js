@@ -144,6 +144,25 @@ function buildDevices(){
   a.saw.connect(a.gSaw).connect(a.f1); a.sq.connect(a.gSq).connect(a.f1);
   a.f1.connect(a.f2).connect(a.vca).connect(a.dist).connect(a.post).connect(E.ch.acid.input);
   a.saw.start(); a.sq.start();
+  // FZ-20 Fieser Bass (MS-20-artig): 2 VCOs → Highpass → Lowpass (kreischend) → Growl → Lowpass → VCA, Sub sauber dazu
+  const z = E.dv.ms = {open:false, lfo:null};
+  z.o1 = ctx.createOscillator(); z.o1.type = 'sawtooth'; z.o2 = ctx.createOscillator(); z.o2.type = 'sawtooth';
+  z.sub = ctx.createOscillator(); z.sub.type = 'sine';
+  z.mix = gn(0.5); z.hp = bq('highpass',20,1); z.lp1 = bq('lowpass',600,8); z.sh = shaper(tanhCurve(4)); z.lp2 = bq('lowpass',1000,1);
+  z.subG = gn(0.5); z.vca = gn(0); z.post = gn(0.5);
+  z.o1.connect(z.mix); z.o2.connect(z.mix);
+  z.mix.connect(z.hp).connect(z.lp1).connect(z.sh).connect(z.lp2).connect(z.vca);
+  z.sub.connect(z.subG).connect(z.vca);
+  z.vca.connect(z.post).connect(E.ch.ms.input);
+  z.lfoG1 = gn(0); z.lfoG2 = gn(0); z.lfoG1.connect(z.lp1.frequency); z.lfoG2.connect(z.lp2.frequency);
+  z.o1.start(); z.o2.start(); z.sub.start();
+}
+function msRate(){ return S.bpm/60 * ({'1/2':0.5,'1/4':1,'1/8T':3,'1/8':2,'1/16':4}[S.dev.ms.params.rate] || 2); }
+function msLfo(t){   // Wobble-LFO neu starten, damit er auf dem Takt sitzt
+  const z = E.dv.ms; if(!z) return;
+  if(z.lfo){ try { z.lfo.stop(t); } catch(e){} }
+  const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = msRate();
+  o.connect(z.lfoG1); o.connect(z.lfoG2); o.start(t); z.lfo = o;
 }
 
 function initAudio(){
@@ -155,7 +174,7 @@ function initAudio(){
   buildMaster(); buildBuses();
   DEV_IDS.forEach(id => E.ch[id] = new Channel(id));
   buildDevices();
-  E.duckT = [[E.ch.acid.duck,.5],[E.ch.lead.duck,.6],[E.ch.chords.duck,.85],[E.ch.d707.duck,.12],[E.bus.hall.duck,.7],[E.bus.dly.duck,.4],[E.bus.rm.duck,.3]];
+  E.duckT = [[E.ch.acid.duck,.5],[E.ch.lead.duck,.6],[E.ch.chords.duck,.85],[E.ch.d707.duck,.12],[E.bus.hall.duck,.7],[E.bus.dly.duck,.4],[E.bus.rm.duck,.3],[E.ch.ms.duck,.7]];
   regenIR('rm', true); regenIR('hall', true);
   renderMetal();
   applyAll();
@@ -192,6 +211,7 @@ function applyBus(){
   const dt = dlySec(); setP(b.dly.L.delayTime, dt, 0.05); setP(b.dly.R.delayTime, dt, 0.05);
   setP(b.dly.fb.gain, B.dlyFb*0.92); setP(b.dly.lp.frequency, expMap(B.dlyTone,800,12000));
   setP(b.rm.ret.gain, r.rm*1.3); setP(b.hall.ret.gain, r.hall*1.3); setP(b.dly.ret.gain, r.dly*1.2);
+  if(E.dv.ms) applyDev('ms');   // Wobble-Tempo folgt den BPM
 }
 function applyDev(id){
   if(!ctx) return; const D = S.dev[id], P = D.params;
@@ -203,6 +223,14 @@ function applyDev(id){
     const kk = 1 + P.kdrv*6; k.kickSh.curve = tanhCurve(kk); setP(k.kickOut.gain, P.klvl*1.6*driveComp(kk));
     setP(k.rSend.gain, P.rumble*0.9); setP(k.rLP.frequency, expMap(P.rtone,60,420));
     const sk = 1 + P.sharm*5; k.subSh.curve = tanhCurve(sk); setP(k.subOut.gain, P.slvl*1.1*driveComp(sk)); }
+  if(id==='ms'){ const z = E.dv.ms;
+    setP(z.lp1.Q, 0.7 + P.peak*20); setP(z.lp2.Q, 0.5 + P.peak*3);
+    setP(z.hp.frequency, expMap(P.hp,20,900)); setP(z.hp.Q, 0.7 + P.peak*6);
+    const k = 1 + P.growl*14; z.sh.curve = tanhCurve(k); setP(z.post.gain, 0.8*driveComp(k));
+    setP(z.o1.detune, -P.det*12); setP(z.o2.detune, P.det*45);
+    setP(z.subG.gain, P.sub*0.8);
+    const base = expMap(P.cut,45,9000); setP(z.lfoG1.gain, P.wob*base*2.5); setP(z.lfoG2.gain, P.wob*base*4.5);
+    if(z.lfo) setP(z.lfo.frequency, msRate()); }
   if(id==='d707'){ const d = E.dv.d707; setP(d.wet.gain, D.grit*0.8); setP(d.dry.gain, 1 - D.grit*0.5); }
 }
 function applyAll(){ if(!ctx) return; DEV_IDS.forEach(id => { applyCh(id); applyDev(id); }); applyMaster(); applyBus(); }
@@ -378,6 +406,27 @@ function acidNote(t,midi,acc,slideIn,gateEnd){
   if(!slideIn){ g.cancelScheduledValues(t); g.setTargetAtTime(lvl,t,0.0015); } else g.setTargetAtTime(lvl,t,0.01);
   if(gateEnd) g.setTargetAtTime(0,gateEnd,0.008);
 }
+function msNote(t,midi,acc,slideIn,gateEnd){
+  const P = S.dev.ms.params, z = E.dv.ms, f = mtof(midi);
+  for(const [o,m] of [[z.o1,1],[z.o2,1],[z.sub,0.5]]){ if(slideIn) o.frequency.setTargetAtTime(f*m,t,0.03); else o.frequency.setValueAtTime(f*m,t); }
+  const base = expMap(P.cut,45,9000), pk = Math.min(15000, base*Math.pow(2, 0.3 + P.env*5*(acc?1.3:1))), tc = expMap(P.dec,0.04,1.2)/3*(acc?0.7:1);
+  for(const [fl,m] of [[z.lp1,1],[z.lp2,1.8]]){ const fp = fl.frequency;
+    if(!slideIn){ fp.cancelScheduledValues(t); fp.setTargetAtTime(Math.min(18000,pk*m),t,0.002); fp.setTargetAtTime(base*m,t+0.006,tc); } }
+  const g = z.vca.gain, lvl = acc ? 0.9 : 0.7;
+  if(!slideIn){ g.cancelScheduledValues(t); g.setTargetAtTime(lvl,t,0.002); } else g.setTargetAtTime(lvl,t,0.01);
+  if(gateEnd) g.setTargetAtTime(0,gateEnd,0.01);
+}
+function msClose(t){ const z = E.dv.ms; if(!z) return; if(z.open){ z.vca.gain.cancelScheduledValues(t); z.vca.gain.setTargetAtTime(0,t,0.01); } z.open = false; }
+function playMS(P,i,t,sd,fx,H){
+  const Pa = S.dev.ms.params, s = P.n[i], z = E.dv.ms;
+  if(!s.g){ if(z.open) msClose(t); return; }
+  const next = P.n[(i+1)%P.len], n = ratchetN(fx);
+  const midi = degToMidi(s.d + (Pa.follow ? H.deg : 0), Pa.oct + s.o) + (fx==='OCT' ? 12 : 0);
+  if(n > 1){ for(let r=0;r<n;r++){ const tt = t+r*sd/n; msNote(tt, midi, s.a && r===0, false, tt+sd/n*0.55); } z.open = false; return; }
+  const slideOut = !!(s.s && next.g);
+  msNote(t, midi, s.a, z.open, slideOut ? null : t + sd*(s.s ? 0.95 : 0.6));
+  z.open = slideOut;
+}
 function acidClose(t){ const a = E.dv.acid; if(!a) return; if(a.open){ a.vca.gain.cancelScheduledValues(t); a.vca.gain.setTargetAtTime(0,t,0.01); } a.open = false; }
 
 function ksKick(t,v,pm){
@@ -448,7 +497,7 @@ function playChords(P,i,t,sd,fx,H){
 const DEVPLAY = {
   d808: (P,i,t,sd,fx) => playDrums('d808',KIT808,V808,P,i,t,sd,fx,E.ch.d808.input),
   d707: (P,i,t,sd,fx) => playDrums('d707',KIT707,V707,P,i,t,sd,fx,E.dv.d707.mix),
-  ks: playKS, acid: playAcid, lead: playLead, chords: playChords,
+  ks: playKS, acid: playAcid, ms: playMS, lead: playLead, chords: playChords,
 };
 
 function applyStepFx(id,fx,t,sd){
@@ -503,7 +552,7 @@ function scheduleStep(g,t,sd){
   }
   for(const id of DEV_IDS){
     const {part,i} = play[id];
-    if(part < 0){ if(id==='acid') acidClose(t); continue; }
+    if(part < 0){ if(id==='acid') acidClose(t); if(id==='ms') msClose(t); continue; }
     const P = S.dev[id].parts[part];
     let fx = P.fx[i]; if(E.roll && E.roll.r32) fx = 'x2';
     try { applyStepFx(id,fx,t,sd); DEVPLAY[id](P,i,t,sd,fx,H); } catch(e){ console.error(id, e); }
@@ -534,14 +583,14 @@ function startPlay(){
   ctx.resume();
   E.playing = true;
   E.g = S.songMode ? songBarsBefore(S.songStart)*16 : 0;
-  E.nextT = ctx.currentTime + 0.08; E.q = []; E.cur = null; E.dv.acid.open = false;
+  E.nextT = ctx.currentTime + 0.08; E.q = []; E.cur = null; E.dv.acid.open = false; E.dv.ms.open = false; msLfo(E.nextT);
   DEV_IDS.forEach(id => { const D = S.dev[id]; RT[id] = {pos:0, ci:0, part:(D.chainOn && D.chain.length) ? D.chain[0] : D.play, queued:null}; });
   timerOn();
 }
 function stopPlay(){
   if(!ctx) return;
   E.playing = false; timerOff();
-  const now = ctx.currentTime; acidClose(now);
+  const now = ctx.currentTime; acidClose(now); msClose(now);
   const g = E.dv.ks.subVca.gain; g.cancelScheduledValues(now); g.setTargetAtTime(0,now,0.02);
   E.q = []; E.cur = null; E.roll = null;
 }

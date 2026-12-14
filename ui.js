@@ -276,6 +276,44 @@ function buildAcid(){
 }
 
 /* ============================================================
+   FZ-20 Fieser Bass (MS-20-artig, kinderleicht)
+   ============================================================ */
+function buildMS(){
+  const id = 'ms', D = S.dev[id], P = D.params, u = UI.dev[id] = newU();
+  const el = h('div',{class:'device msdev'});
+  el.append(h('div',{class:'dhead'}, logo('FZ-20','Fieser Bass'), h('div',{class:'hint'},'Preset drücken ▸ an den großen Knöpfen drehen ▸ fertig. Starten mit Part 1.')));
+  el.append(partBar(id));
+  let rateSel;
+  const presetBtns = Object.keys(MS_PRESETS).map(name => { const b = h('button',{class:'mspre'+(P.preset===name?' on':'')}, name);
+    b.onclick = () => { Object.assign(P, MS_PRESETS[name]); P.preset = name; applyDev(id); presetBtns.forEach(x => x.classList.toggle('on', x===b)); u.knobs.forEach(k => k.upd()); rateSel.value = P.rate; save(); };
+    return b; });
+  const custom = () => { if(P.preset){ P.preset = ''; presetBtns.forEach(x => x.classList.remove('on')); } };
+  const BK = (lab, sub, key, o={}) => { const k = knob(lab, () => P[key], v => { P[key] = v; custom(); applyDev(id); }, Object.assign({size:46}, o)); u.knobs.push(k);
+    return h('div',{class:'bk2'+(o.hot?' hot':'')}, k, h('small',{}, sub)); };
+  rateSel = sel([['1/2','½'],['1/4','¼'],['1/8T','⅛T'],['1/8','⅛'],['1/16','1/16']], P.rate, v => { P.rate = v; custom(); applyDev(id); });
+  rateSel.title = 'Wobble-Tempo (läuft synchron zum Takt)';
+  const fol = togBtn('HARMONIE', () => P.follow, v => P.follow = v, 'Bass folgt den Akkorden des CH-5');
+  const octK = knob('OKTAVE', () => P.oct, v => { P.oct = v; u.render(); }, {size:30, min:0, max:2, step:1, def:1, fmt:v => v});
+  const cable = (d, c) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round"/>`;
+  const jacks = [0,1,2,3].map(r => [0,1,2].map(c => `<circle cx="${18+c*42}" cy="${14+r*21}" r="6" fill="#111" stroke="#bbb" stroke-width="2"/>`).join('')).join('');
+  const patch = h('div',{class:'patch'}); patch.innerHTML = (`<svg viewBox="0 0 120 92" width="120" height="92">${jacks}${cable('M18 14 C 18 60, 60 70, 60 56','#ff8a1a')}${cable('M102 35 C 80 90, 40 40, 18 77','#3fa9ff')}${cable('M60 14 C 90 10, 110 60, 102 77','#ffd23a')}</svg>`);
+  el.append(h('div',{class:'msbody'},
+    h('div',{class:'msmain'},
+      h('div',{class:'mspres'}, ...presetBtns),
+      h('div',{class:'msknobs'},
+        BK('FIES','wie dreckig','growl',{hot:1,def:.55}), BK('HELL','Filter auf/zu','cut',{def:.35}), BK('KREISCHEN','Resonanz','peak',{hot:1,def:.35}),
+        BK('DÜNN','Bass rausfiltern','hp',{def:.1}), BK('WAH','Filter-Hüllkurve','env',{def:.35})),
+      h('div',{class:'msknobs'},
+        BK('LÄNGE','Ton-Abklingen','dec',{def:.5}), BK('WOBBLE','Filter schwingt','wob',{def:0}), BK('BREITE','Verstimmung','det',{def:.55}),
+        BK('SUB','Tiefbass dazu','sub',{def:.6}), h('div',{class:'bk2'}, h('div',{class:'msrate'}, h('label',{},'WOBBLE-TEMPO'), rateSel), h('small',{},'synchron zum Takt')))),
+    h('div',{class:'msside'}, patch, octK, fol)));
+  const rows = mkMelRows(id, 's', 'SLIDE', () => P.oct);
+  el.append(rows.el, fxLane(id));
+  u.render = () => { rows.render(); u.renderFx(); renderPB(id); };
+  u.render(); return el;
+}
+
+/* ============================================================
    SK-01 Kick / Sub / Rumble
    ============================================================ */
 function buildKS(){
@@ -526,7 +564,7 @@ function togglePlay(){
 function clearPH(){ DEV_IDS.forEach(id => { const u = UI.dev[id]; if(u && u.ph >= 0){ u.cols[u.ph].forEach(e => e.classList.remove('ph')); u.ph = -1; } });
   if(UI.arr) { UI.arr.rows.forEach(r => r.classList.remove('cur')); UI.arr.chips.forEach(c => c.classList.remove('cur')); }
   if(UI.dev.chords && UI.dev.chords.curChord) UI.dev.chords.curChord(-1,-1); }
-function rerenderMusic(){ ['acid','lead','ks','chords'].forEach(id => UI.dev[id].render()); UI.dev.chords.renderCands(); }
+function rerenderMusic(){ ['acid','ms','lead','ks','chords'].forEach(id => UI.dev[id].render()); UI.dev.chords.renderCands(); }
 function setKey(k){ S.key = k; UI.piano.querySelectorAll('.pk').forEach(e => e.classList.toggle('on', +e.dataset.k === k)); UI.keyName.textContent = NOTE_NAMES[k]; rerenderMusic(); save(); }
 function setMood(i){ S.mood = i; UI.moods.forEach((b,j) => b.classList.toggle('on', j===i)); applyMaster(); applyMoodLook(); rerenderMusic(); save(); }
 function applyMoodLook(){ document.documentElement.style.setProperty('--mood', MOODS[S.mood].color); document.body.dataset.mood = MOODS[S.mood].id;
@@ -615,14 +653,14 @@ function buildHeader(){
 /* ============================================================
    Aufbau, Playhead, Meter
    ============================================================ */
-function fitZoom(){ const tb = $('#table'), W = 2124; const z = S.zoom==='auto' ? Math.min(1, (window.innerWidth-12)/W) : +S.zoom; tb.style.zoom = z; }
+function fitZoom(){ const tb = $('#table'), W = 2194; const z = S.zoom==='auto' ? Math.min(1, (window.innerWidth-12)/W) : +S.zoom; tb.style.zoom = z; }
 function buildAll(){
   UI.meters = {}; PADS.length = 0;
   buildHeader();
   const L = $('#col-left'), M = $('#col-mid'), R = $('#col-right'), B = $('#row-bottom');
   [L,M,R,B].forEach(e => e.innerHTML = '');
   L.append(build808(), build707(), buildKS());
-  M.append(buildMixer(), buildFX());
+  M.append(buildMixer(), buildFX(), buildMS());
   R.append(buildAcid(), buildLead(), buildChords());
   B.append(buildArranger());
   applyMoodLook(); fitZoom(); onRecChange();

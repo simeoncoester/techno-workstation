@@ -16,12 +16,13 @@ const MOODS = [
   {id:'hell',  name:'Hölle',        icon:'🔥', mode:'Lokrisch',           scale:[0,1,3,5,6,8,10], w:[1.2,1.5,0.7,0.8,1.2,1.0,0.9],  color:'255,55,15',   tape:0.45, dark:0.8},
 ];
 
-const DEV_IDS = ['d808','d707','ks','acid','lead','chords'];
+const DEV_IDS = ['d808','d707','ks','acid','ms','lead','chords'];
 const DEV_INFO = {
   d808:  {name:'RC-08', short:'808',    color:'#f08a24'},
   d707:  {name:'RC-07', short:'707',    color:'#e9e3c9'},
   ks:    {name:'SK-01', short:'KICK·SUB',color:'#ff3b3b'},
   acid:  {name:'AB-03', short:'ACID',   color:'#c6ff3d'},
+  ms:    {name:'FZ-20', short:'FIES',   color:'#9d7bff'},
   lead:  {name:'LX-1',  short:'LEAD',   color:'#36d6ff'},
   chords:{name:'CH-5',  short:'CHORDS', color:'#ff5fd2'},
 };
@@ -37,6 +38,13 @@ const LEAD_PRESETS = {
   'Square':   {wave:1,det:.12,cut:.42,res:.45,env:.50,att:0,  dec:.35,sus:.35,rel:.30},
   'Glass':    {wave:2,det:.08,cut:.75,res:.20,env:.20,att:.05,dec:.55,sus:.30,rel:.60},
   'Acid Lead':{wave:0,det:.05,cut:.25,res:.75,env:.70,att:0,  dec:.25,sus:.20,rel:.20},
+};
+const MS_PRESETS = {
+  'Fieser Reese': {cut:.35,peak:.35,hp:.10,env:.35,dec:.50,growl:.55,wob:0,  rate:'1/8', det:.55,sub:.60},
+  'Kreischer':    {cut:.25,peak:.85,hp:.25,env:.70,dec:.30,growl:.70,wob:0,  rate:'1/8', det:.10,sub:.30},
+  'Wobble':       {cut:.30,peak:.55,hp:.05,env:.15,dec:.60,growl:.50,wob:.70,rate:'1/8', det:.25,sub:.50},
+  'Knurrer':      {cut:.18,peak:.60,hp:0,  env:.50,dec:.25,growl:.80,wob:0,  rate:'1/8', det:.05,sub:.70},
+  'Hölle':        {cut:.40,peak:.70,hp:.30,env:.60,dec:.40,growl:1,  wob:.35,rate:'1/16',det:.40,sub:.50},
 };
 const CH_PRESETS = {
   'Dub Stab': {wave:0,det:.30,cut:.28,res:.40,env:.50,att:0,  dec:.28,sus:0,  rel:.35},
@@ -159,7 +167,7 @@ function newDrumPart(kit){ return {len:16, st:Object.fromEntries(kit.map(k=>[k[0
 function newMelPart(){ return {len:16, n:A(MAXS,()=>({g:0,d:0,o:0,a:0,s:0,t:0})), fx:A(MAXS,'')}; }
 function newKsPart(){ return {len:16, k:A(MAXS,0), s:A(MAXS,()=>({g:0,d:0})), fx:A(MAXS,'')}; }
 function newChPart(){ return {len:16, st:A(MAXS,()=>({g:0,a:0,l:1})), prog:[{d:0,t:'7'},{d:5,t:'7'},{d:2,t:'7'},{d:6,t:'7'}], bpc:1, fx:A(MAXS,'')}; }
-const NEWPART = { d808:()=>newDrumPart(KIT808), d707:()=>newDrumPart(KIT707), ks:newKsPart, acid:newMelPart, lead:newMelPart, chords:newChPart };
+const NEWPART = { d808:()=>newDrumPart(KIT808), d707:()=>newDrumPart(KIT707), ks:newKsPart, acid:newMelPart, ms:newMelPart, lead:newMelPart, chords:newChPart };
 function devBase(parts, params, extra){ return Object.assign({edit:0, play:0, chain:[], chainOn:false, page:0, params, parts}, extra||{}); }
 
 /* ---------- Zufallsgeneratoren ---------- */
@@ -179,6 +187,11 @@ function randAcid(P){
   for(let i=0;i<MAXS;i++){ const n = P.n[i];
     n.g = Math.random()<0.72 ? 1 : 0; n.d = pick(pool); n.o = Math.random()<0.2 ? 1 : (Math.random()<0.1 ? -1 : 0);
     n.a = Math.random()<0.3 ? 1 : 0; n.s = Math.random()<0.22 ? 1 : 0; n.t = 0; }
+}
+function randMS(P){
+  const pool = [0,0,0,0,0,7,3,5,-1,1,0,7], rh = pick([[0,3,6,8,11,14],[0,2,3,6,7,10,11,14],[1,3,5,7,9,11,13,15],[0,3,4,7,10,12,15]]);
+  for(let i=0;i<MAXS;i++){ const n = P.n[i], b = i%16;
+    Object.assign(n, {g: rh.includes(b) ? 1 : 0, d: pick(pool), o: Math.random()<0.15 ? 1 : 0, a: Math.random()<0.3 ? 1 : 0, s: Math.random()<0.25 ? 1 : 0, t:0}); }
 }
 function randLead(P){
   P.n.forEach(n => Object.assign(n,{g:0,d:0,o:0,a:0,s:0,t:0}));
@@ -204,7 +217,7 @@ function randChords(P){
 const RAND = {
   d808: P => randDrums(P, KIT808, {BD:[0.05,'four',0.4],SD:[0.06],LT:[0.05],MT:[0.05],HT:[0.05],RS:[0.14],CP:[0.03,'back',0.8],CB:[0.06],CY:[0,'one',0.3],OH:[0.03,'off',0.8],CH:[0.6]}),
   d707: P => randDrums(P, KIT707, {BD1:[0.03,'four',0.3],BD2:[0.03],SD1:[0.05],SD2:[0.08],LT:[0.04],MT:[0.04],HT:[0.04],RIM:[0.12],CP:[0.04,'back',0.5],TB:[0.3],CH:[0.4],OH:[0.03,'off',0.4],CR:[0,'one',0.3],RD:[0.1,'eighth',0.6]}),
-  ks: randKs, acid: randAcid, lead: randLead,
+  ks: randKs, acid: randAcid, ms: randMS, lead: randLead,
   chords: P => { randChords(P); P.prog = genProg(S.dev.chords.gen.len, S.dev.chords.gen.type, S.mood); },
 };
 
@@ -217,6 +230,7 @@ function defaultState(){
       d707: devBase(A(4,()=>newDrumPart(KIT707)), Object.fromEntries(KIT707.map(([k])=>[k,{lvl:.75,tune:.5,dec:.5,tone:.5}])), {sel:'RD', grit:.3}),
       ks:   devBase(A(4,newKsPart), {ktune:.45,punch:.5,kdec:.45,click:.35,kdrv:.35,klvl:.85,rumble:.4,rtone:.35,soct:1,sdec:.3,glide:.15,slvl:.75,sharm:.3,follow:true}),
       acid: devBase(A(4,newMelPart), {wave:0,tune:0,cut:.28,res:.72,env:.55,dec:.35,acc:.6,drv:.35,follow:false}),
+      ms:   devBase(A(4,newMelPart), Object.assign({preset:'Fieser Reese'}, MS_PRESETS['Fieser Reese'], {oct:1, follow:true}), {play:-1}),
       lead: devBase(A(4,newMelPart), Object.assign({preset:'Pluck'}, LEAD_PRESETS['Pluck'], {oct:3, follow:false})),
       chords: devBase(A(4,newChPart), Object.assign({preset:'Dub Stab'}, CH_PRESETS['Dub Stab'], {spread:.6, oct:0, bass:false}), {gen:{type:'7',len:4,bpc:1}, cands:[]}),
     },
@@ -233,6 +247,7 @@ function defaultState(){
   Object.assign(mc.d707,  {rm:.18, hall:.05, vol:.68, pan:.1});
   Object.assign(mc.ks,    {vol:.82, comp:.2});
   Object.assign(mc.acid,  {dly:.15, hall:.05, drv:.1, vol:.7});
+  Object.assign(mc.ms,    {vol:.68, comp:.3, dly:.05});
   Object.assign(mc.lead,  {hall:.25, dly:.25, vol:.62});
   Object.assign(mc.chords,{hall:.3, dly:.38, vol:.62});
   demo(s);
@@ -268,6 +283,10 @@ function demo(s){
   line.forEach((l,i)=>Object.assign(pa[1].n[i],{g:l[0]||(i%4===3?1:0),d:i%8===7?5:l[1],o:i===2||i===10?1:l[2],a:i%3===0?1:l[3],s:i%5===1?1:l[4]}));
   [[0,0,0,1,1],[1,0,0,0,1],[8,3,0,1,1],[9,2,0,0,0]].forEach(([i,d,o,a,sl])=>Object.assign(pa[2].n[i],{g:1,d,o,a,s:sl}));
   pa[3] = JSON.parse(JSON.stringify(pa[0])); pa[3].fx[6]='DLY'; pa[3].fx[13]='x2';
+  // FZ-20 Fieser Bass
+  const pm = s.dev.ms.parts;
+  [[0,0,0,1,0],[3,0,0,0,1],[4,0,0,0,0],[6,7,0,1,0],[8,0,0,0,1],[9,-1,0,0,0],[11,0,0,1,0],[14,3,0,0,1],[15,0,0,0,0]].forEach(([i,d,o,a,sl])=>Object.assign(pm[0].n[i],{g:1,d,o,a,s:sl}));
+  [0,2,3,6,8,10,11,14].forEach((i,j)=>Object.assign(pm[1].n[i],{g:1,d:[0,0,7,0,0,3,0,5][j],a:j%3===0?1:0,s:j===2||j===6?1:0})); pm[1].fx[15]='x3';
   // LX-1 Lead
   const pl = s.dev.lead.parts;
   [[0,4,1,1],[1,0,0,1],[6,3,0,0],[8,2,1,1],[9,0,0,1],[12,0,0,0],[14,1,0,0]].forEach(([i,d,a,t])=>Object.assign(pl[0].n[i],{g:i===1||i===9?0:1,d,a,t}));
@@ -281,14 +300,15 @@ function demo(s){
   pc[3].prog = [{d:0,t:'9'},{d:3,t:'9'},{d:5,t:'9'},{d:4,t:'9'}]; gates(pc[3],[2,7,10,14]);
   // Arranger
   s.arr.sec = [
-    {name:'Intro', bars:8,  p:{d808:2, d707:-1, ks:0, acid:-1, lead:-1, chords:-1}},
-    {name:'Verse', bars:16, p:{d808:0, d707:0,  ks:0, acid:0,  lead:-1, chords:0}},
-    {name:'Build', bars:8,  p:{d808:3, d707:2,  ks:2, acid:1,  lead:0,  chords:1}},
-    {name:'Drop',  bars:16, p:{d808:1, d707:1,  ks:1, acid:1,  lead:0,  chords:0}},
-    {name:'Break', bars:8,  p:{d808:-1,d707:2,  ks:2, acid:-1, lead:1,  chords:2}},
-    {name:'Outro', bars:8,  p:{d808:0, d707:-1, ks:0, acid:-1, lead:-1, chords:-1}},
+    {name:'Intro', bars:8,  p:{d808:2, d707:-1, ks:0, acid:-1, ms:-1, lead:-1, chords:-1}},
+    {name:'Verse', bars:16, p:{d808:0, d707:0,  ks:0, acid:0,  ms:-1, lead:-1, chords:0}},
+    {name:'Build', bars:8,  p:{d808:3, d707:2,  ks:2, acid:1,  ms:-1, lead:0,  chords:1}},
+    {name:'Drop',  bars:16, p:{d808:1, d707:1,  ks:1, acid:1,  ms:-1, lead:0,  chords:0}},
+    {name:'Break', bars:8,  p:{d808:-1,d707:2,  ks:2, acid:-1, ms:-1, lead:1,  chords:2}},
+    {name:'Outro', bars:8,  p:{d808:0, d707:-1, ks:0, acid:-1, ms:-1, lead:-1, chords:-1}},
+    {name:'Monster', bars:16, p:{d808:1, d707:1,  ks:0, acid:-1, ms:0,  lead:-1, chords:0}},
   ];
-  s.arr.song = [0,1,2,3,4,2,3,5];
+  s.arr.song = [0,1,2,3,4,2,6,3,5];
 }
 
 function deepMerge(def, src){
